@@ -144,7 +144,7 @@
     "rtl-text-tools-mcp": "./dist/esm/bin.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "zod": "^4.6.7"
   },
