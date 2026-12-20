@@ -1,30 +1,63 @@
 {
   "name": "rtl-text-tools",
-  "version": "1.3.0",
-  "description": "Cross-browser RTL text utility — fixes digits, punctuation, ellipsis, and bidi markers for Arabic, Hebrew, Persian, Urdu, and other RTL scripts. Supports IE11+.",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "version": "1.4.0",
+  "description": "RTL text toolkit for Arabic, Persian, Dari, Pashto, Kurdish, Sindhi, Urdu and Hebrew — digits, punctuation, ZWNJ, bidi isolation and Trojan Source protection, search normalization, number-to-words, Persian sorting, React helpers, a CLI and an MCP server.",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     },
     "./mcp": {
-      "types": "./dist/mcp-server.d.ts",
-      "import": "./dist/mcp-server.js"
-    }
+      "import": {
+        "types": "./dist/esm/mcp-server.d.ts",
+        "default": "./dist/esm/mcp-server.js"
+      },
+      "require": {
+        "types": "./dist/cjs/mcp-server.d.ts",
+        "default": "./dist/cjs/mcp-server.js"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/esm/react.d.ts",
+        "default": "./dist/esm/react.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react.d.ts",
+        "default": "./dist/cjs/react.js"
+      }
+    },
+    "./stylelint": {
+      "import": {
+        "types": "./dist/esm/stylelint.d.ts",
+        "default": "./dist/esm/stylelint.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": [
-    "./dist/mcp-server.js"
+    "./dist/esm/bin.js",
+    "./dist/cjs/bin.js",
+    "./dist/esm/cli-bin.js",
+    "./dist/cjs/cli-bin.js"
   ],
   "scripts": {
-    "build": "rimraf dist && tsc",
+    "build": "rimraf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/postbuild.mjs",
     "test": "npm run build && jest",
     "test:coverage": "jest --coverage",
     "test:watch": "jest --watch",
+    "smoke": "node scripts/smoke-pack.mjs",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm test"
   },
   "keywords": [
     "rtl",
@@ -44,7 +77,6 @@
     "l10n",
     "right-to-left",
     "cross-browser",
-    "ie11",
     "digits",
     "punctuation",
     "normalization",
@@ -52,7 +84,19 @@
     "text-processing",
     "typescript",
     "quranic",
-    "ellipsis"
+    "ellipsis",
+    "dari",
+    "zwnj",
+    "half-space",
+    "trojan-source",
+    "bidi-isolate",
+    "number-to-words",
+    "persian-keyboard",
+    "slugify",
+    "react",
+    "stylelint",
+    "cli",
+    "mcp"
   ],
   "author": {
     "name": "Homayoun Mohammadi",
@@ -71,11 +115,16 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^26.1.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "mcp-jest": "^1.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "rimraf": "^6.1.3",
+    "stylelint": "^18.2.0",
     "ts-jest": "^29.4.11",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
@@ -91,11 +140,24 @@
     "LICENSE"
   ],
   "bin": {
-    "rtl-text-tools-mcp": "./dist/bin.js"
+    "rtl-text-tools": "./dist/esm/cli-bin.js",
+    "rtl-text-tools-mcp": "./dist/esm/bin.js"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": ">=16.8.0",
+    "stylelint": ">=16.17.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "stylelint": {
+      "optional": true
+    }
   }
 }
