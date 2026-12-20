@@ -16,8 +16,8 @@
  * \uFB50-\uFDFF  Arabic Presentation Forms-A
  * \uFE70-\uFEFF  Arabic Presentation Forms-B
  *
- * NOTE: We intentionally avoid the `u` (unicode) regex flag for IE11 compatibility.
- * These BMP (Basic Multilingual Plane) code points work fine without it.
+ * These are all BMP (Basic Multilingual Plane) code points, so the regex does
+ * not need the `u` flag.
  */
 var RTL_REGEX = /[\u0590-\u05FF\u0600-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
@@ -57,9 +57,9 @@ export function fixBrackets(text: string): string {
  * Unicode bidirectional control characters for explicit direction overrides.
  *
  * These are invisible characters inserted into the text stream.
- * They are widely supported (IE8+) and the most reliable way to force
- * correct bidi rendering in older browsers that do not support the
- * CSS `unicode-bidi` or `direction` properties.
+ * Embeddings (RLE/LRE … PDF) work everywhere; isolates (RLI/LRI/FSI … PDI)
+ * are the modern, recommended form because they do not affect the
+ * surrounding text.
  */
 export var BIDI = {
   /** U+202B  RIGHT-TO-LEFT EMBEDDING — starts an RTL embedding level */
@@ -76,24 +76,41 @@ export var BIDI = {
   RLI: "\u2067",
   /** U+2066  LEFT-TO-RIGHT ISOLATE (HTML5 / modern browsers only) */
   LRI: "\u2066",
+  /** U+2068  FIRST STRONG ISOLATE (direction taken from the first strong letter) */
+  FSI: "\u2068",
   /** U+2069  POP DIRECTIONAL ISOLATE */
   PDI: "\u2069",
 };
 
+/** Options for {@link wrapRTL} and {@link wrapLTR}. */
+export interface WrapOptions {
+  /**
+   * Use a modern directional **isolate** (RLI/LRI … PDI) instead of the legacy
+   * embedding (RLE/LRE … PDF). Isolates do not leak direction into the
+   * surrounding text and are recommended by Unicode for new content.
+   * @default false
+   */
+  isolate?: boolean;
+}
+
 /**
  * Wraps text with Unicode bidi control characters to force RTL rendering.
  *
- * Uses RLE/PDF (IE8+) with RLM prefix for maximum compatibility.
- * Modern browsers also benefit from the explicit directional markers.
+ * By default uses RLM + RLE … PDF (embedding) for maximum compatibility.
+ * Pass `{ isolate: true }` for RLM + RLI … PDI, the modern isolate form.
+ * The leading RLM also sets the paragraph direction in plain-text contexts.
  *
- * @param text - The text to wrap
+ * @param text    - The text to wrap
+ * @param options - `{ isolate: true }` to use an isolate instead of an embedding
  * @returns Text wrapped with RTL bidi markers
  *
  * @example
- * wrapRTL("مرحبا") // "\u200F\u202Bمرحبا\u202C"
+ * wrapRTL("مرحبا")                    // "\u200F\u202Bمرحبا\u202C"
+ * wrapRTL("مرحبا", { isolate: true }) // "\u200F\u2067مرحبا\u2069"
  */
-export function wrapRTL(text: string): string {
+export function wrapRTL(text: string, options?: WrapOptions): string {
   if (!text) return text;
+  if (options && options.isolate) return BIDI.RLM + BIDI.RLI + text + BIDI.PDI;
   return BIDI.RLM + BIDI.RLE + text + BIDI.PDF;
 }
 
@@ -101,15 +118,19 @@ export function wrapRTL(text: string): string {
  * Wraps text with Unicode bidi control characters to force LTR rendering.
  *
  * Useful for embedding LTR content (e.g. URLs, numbers, code) inside RTL text.
+ * Pass `{ isolate: true }` to use LRM + LRI … PDI instead of LRM + LRE … PDF.
  *
- * @param text - The text to wrap
+ * @param text    - The text to wrap
+ * @param options - `{ isolate: true }` to use an isolate instead of an embedding
  * @returns Text wrapped with LTR bidi markers
  *
  * @example
- * wrapLTR("https://example.com") // "\u200E\u202Ahttps://example.com\u202C"
+ * wrapLTR("https://example.com")                    // "\u200E\u202Ahttps://example.com\u202C"
+ * wrapLTR("https://example.com", { isolate: true }) // "\u200E\u2066https://example.com\u2069"
  */
-export function wrapLTR(text: string): string {
+export function wrapLTR(text: string, options?: WrapOptions): string {
   if (!text) return text;
+  if (options && options.isolate) return BIDI.LRM + BIDI.LRI + text + BIDI.PDI;
   return BIDI.LRM + BIDI.LRE + text + BIDI.PDF;
 }
 
@@ -119,8 +140,7 @@ export function wrapLTR(text: string): string {
  * Maps LTR punctuation to their RTL equivalents.
  *
  * NOTE: We replace ALL occurrences (not just the first) using a global regex
- * per character — this is the IE11-safe way to do it since
- * String.prototype.replaceAll() is not available in IE11 or old Safari.
+ * per character.
  */
 var PUNCTUATION_MAP: Array<[RegExp, string]> = [
   [/\?/g, "\u061F"], // ؟  Arabic Question Mark

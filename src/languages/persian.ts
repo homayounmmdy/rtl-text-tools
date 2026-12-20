@@ -27,8 +27,10 @@ export function normalizePersianChars(text: string): string {
 export function toPersianDecimal(text: string): string {
   if (!text) return text;
 
-  // Match sequences of digits and dots (e.g., "12.5", "192.168.1.1", "1.2.3")
-  return text.replace(/\d[\d.]*\d/g, (match) => {
+  // Match sequences of digits and dots (e.g., "12.5", "192.168.1.1", "1.2.3").
+  // Latin, Persian (۰-۹) and Arabic-Indic (٠-٩) digits are all recognised, so this
+  // also works after the digits have been converted by toPersianDigits.
+  return text.replace(/[0-9\u06F0-\u06F9\u0660-\u0669][0-9\u06F0-\u06F9\u0660-\u0669.]*[0-9\u06F0-\u06F9\u0660-\u0669]/g, (match) => {
     // Count the number of dots in the matched sequence
     const dotCount = (match.match(/\./g) || []).length;
 
