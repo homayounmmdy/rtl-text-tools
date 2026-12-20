@@ -1,8 +1,9 @@
 /**
- * rtl-fix - Cross-browser RTL text utility
+ * rtl-text-tools — RTL text utilities for Arabic, Hebrew, Persian, Urdu,
+ * Dari, Pashto, Kurdish, Sindhi and other right-to-left scripts.
  *
- * Supports: IE11+, Edge, Firefox, Chrome, Safari, all modern browsers.
- * Handles Arabic, Hebrew, Persian, Urdu, Dari, Pashto, and other RTL scripts.
+ * Works in all modern browsers and Node.js. Every export is a pure function,
+ * so bundlers can tree-shake whatever you do not import.
  */
 import {
     expandArabicHonorifics,
@@ -10,28 +11,38 @@ import {
     normalizeArabicAlef,
     normalizeArabicYeh,
     toArabicDigits, toQuranicBrackets
-} from "./languages/arabic";
+} from "./languages/arabic.js";
 import {
     convertPunctuation,
     fixBrackets,
     hasRTL,
     moveEllipsis,
     wrapRTL,
-} from "./general";
+} from "./general.js";
 import {
     normalizePersianChars,
     normalizeTehMarbuta,
     removePersianDiacritics,
     toPersianDecimal,
     toPersianDigits
-} from "./languages/persian";
-import {fixHebrewFinalForms, normalizeHebrewQuotes, normalizeMaqaf} from "./languages/hebrew";
-import {FixRTLOptions, InternalFixRTLOptions} from "./types/FixRTLOptions";
-import {expandUrduHonorifics, normalizeUrduTehMarbuta, removeUrduDiacritics} from "./languages/urdu";
+} from "./languages/persian.js";
+import {fixHebrewFinalForms, normalizeHebrewQuotes, normalizeMaqaf} from "./languages/hebrew.js";
+import type {FixRTLOptions, InternalFixRTLOptions} from "./types/FixRTLOptions.js";
+import {expandUrduHonorifics, normalizeUrduTehMarbuta, removeUrduDiacritics} from "./languages/urdu.js";
+import {normalizeKurdishChars, normalizePashtoChars} from "./languages/minor-languages.js";
+import {fixZWNJ} from "./languages/zwnj.js";
 
 // ─── Main API ────────────────────────────────────────────────────────────────
 
-export type Language = "arabic" | "persian" | "hebrew" | "urdu";
+export type Language =
+    | "arabic"
+    | "persian"
+    | "hebrew"
+    | "urdu"
+    | "dari"
+    | "pashto"
+    | "kurdish"
+    | "sindhi";
 
 /**
  * Applies all RTL text fixes at once — the main entry point.
@@ -86,6 +97,7 @@ export function fixRTL(
     var doEllipsis = opts.fixEllipsis !== undefined ? opts.fixEllipsis : true;
     var doBidiMarkers =
         opts.addBidiMarkers !== undefined ? opts.addBidiMarkers : false;
+    var bidiIsolate = opts.bidiMarkerStyle === "isolate";
     var doFixBrackets = opts.fixBrackets !== undefined ? opts.fixBrackets : true;
 
     // Arabic specific flags
@@ -99,6 +111,13 @@ export function fixRTL(
     var doPersianDecimal = opts.fixPersianDecimal !== undefined ? opts.fixPersianDecimal : false;
     var doTehMarbuta = opts.normalizeTehMarbuta !== undefined ? opts.normalizeTehMarbuta : true;
     var doDiacritics = opts.removeDiacritics !== undefined ? opts.removeDiacritics : false;
+    var doZWNJ = opts.fixZWNJ !== undefined ? opts.fixZWNJ : false;
+
+    // Pashto / Kurdish / Sindhi flags
+    var doMinorLetters = opts.normalizeLetters !== undefined ? opts.normalizeLetters : true;
+
+    // Languages that write numbers with Extended (Persian) digits ۰-۹
+    var usesPersianDigits = lang === "persian" || lang === "dari" || lang === "pashto" || lang === "sindhi";
 
     // Urdu specific flags
     var doUrduTehMarbuta = opts.normalizeTehMarbuta !== undefined ? opts.normalizeTehMarbuta : true;
@@ -113,9 +132,9 @@ export function fixRTL(
 
     // ─── General Fixes ─────────────────────────────────────────────────────────
     if (doDigits) {
-        if (lang === "arabic") {
+        if (lang === "arabic" || lang === "kurdish") {
             result = toArabicDigits(result);
-        } else if (lang === "persian") {
+        } else if (usesPersianDigits) {
             result = toPersianDigits(result);
         }
     }
@@ -141,11 +160,22 @@ export function fixRTL(
         if (doQuranic) result = toQuranicBrackets(result);
     }
 
-    // ─── Persian Specific Fixes ────────────────────────────────────────────────
-    if (lang === "persian") {
+    // ─── Persian & Dari Specific Fixes ─────────────────────────────────────────
+    if (lang === "persian" || lang === "dari") {
         if (doPersianChars) result = normalizePersianChars(result);
         if (doPersianDecimal) result = toPersianDecimal(result);
         if (doTehMarbuta) result = normalizeTehMarbuta(result);
+        if (doDiacritics) result = removePersianDiacritics(result);
+        if (doZWNJ) result = fixZWNJ(result);
+    }
+
+    // ─── Pashto, Kurdish (Sorani) & Sindhi Fixes ───────────────────────────────
+    if (lang === "pashto" || lang === "kurdish" || lang === "sindhi") {
+        if (doMinorLetters) {
+            if (lang === "kurdish") result = normalizeKurdishChars(result);
+            else if (lang === "pashto") result = normalizePashtoChars(result);
+            // Sindhi: no safe letter normalization (ي and ک/ڪ are distinct letters)
+        }
         if (doDiacritics) result = removePersianDiacritics(result);
     }
 
@@ -174,7 +204,7 @@ export function fixRTL(
 
     // ─── Bidi Markers ──────────────────────────────────────────────────────────
     if (doBidiMarkers) {
-        result = wrapRTL(result);
+        result = wrapRTL(result, {isolate: bidiIsolate});
     }
 
     return result;
@@ -189,8 +219,8 @@ export {
     normalizeArabicYeh,
     expandArabicHonorifics,
     toQuranicBrackets
-} from "./languages/arabic";
-export {getLTRStyles, getRTLStyles, setDirAttribute} from "./languages/css";
+} from "./languages/arabic.js";
+export {getLTRStyles, getRTLStyles, setDirAttribute} from "./languages/css.js";
 export {
     BIDI,
     convertPunctuation,
@@ -199,17 +229,59 @@ export {
     moveEllipsis,
     wrapLTR,
     wrapRTL,
-} from "./general";
-export {hasHebrew, fixHebrewFinalForms, normalizeMaqaf, normalizeHebrewQuotes} from "./languages/hebrew";
-export {hasUrdu, normalizeUrduTehMarbuta, expandUrduHonorifics, removeUrduDiacritics} from "./languages/urdu";
+} from "./general.js";
+export type {WrapOptions} from "./general.js";
+export {hasHebrew, fixHebrewFinalForms, normalizeMaqaf, normalizeHebrewQuotes} from "./languages/hebrew.js";
+export {hasUrdu, normalizeUrduTehMarbuta, expandUrduHonorifics, removeUrduDiacritics} from "./languages/urdu.js";
 export {
     toPersianDigits, normalizePersianChars, toPersianDecimal, normalizeTehMarbuta, removePersianDiacritics
-} from "./languages/persian";
+} from "./languages/persian.js";
 export {
     hasKurdish,
     hasPashto,
     hasSindhi,
     hasUyghur,
-    hasPunjabi
-} from './languages/minor-languages'
+    hasPunjabi,
+    detectMinorLanguage,
+    normalizeKurdishChars,
+    normalizePashtoChars,
+} from './languages/minor-languages.js';
+export type {MinorLanguage} from './languages/minor-languages.js';
+export type {FixRTLOptions} from "./types/FixRTLOptions.js";
+
+// ─── v1.4 additions ──────────────────────────────────────────────────────────
+
+export {toLatinDigits} from "./digits.js";
+export type {ToLatinDigitsOptions} from "./digits.js";
+export {fixZWNJ, ZWNJ} from "./languages/zwnj.js";
+export type {FixZWNJOptions} from "./languages/zwnj.js";
+export {
+    getDirection,
+    isolate,
+    isolateRTL,
+    isolateLTR,
+    stripBidiMarks,
+    detectBidiOverride,
+    hasBidiOverride,
+    sanitizeBidi,
+} from "./bidi.js";
+export type {
+    TextDirection,
+    GetDirectionOptions,
+    IsolateDirection,
+    BidiControlKind,
+    BidiControlFinding,
+    DetectBidiOverrideOptions,
+    SanitizeBidiOptions,
+} from "./bidi.js";
+export {normalizeForSearch} from "./normalize.js";
+export type {NormalizeForSearchOptions} from "./normalize.js";
+export {numberToWords, formatMoney} from "./numbers.js";
+export type {NumberWordsLanguage, NumberToWordsOptions, MoneyCurrency, FormatMoneyOptions} from "./numbers.js";
+export {fixKeyboardLayout} from "./keyboard.js";
+export type {FixKeyboardLayoutOptions} from "./keyboard.js";
+export {truncate, slugify, compareFa, sortFa, splitGraphemes} from "./strings.js";
+export type {TruncateOptions, SlugifyOptions, CompareFaOptions, SortFaOptions} from "./strings.js";
+export {VERSION} from "./version.js";
+
 export default fixRTL;

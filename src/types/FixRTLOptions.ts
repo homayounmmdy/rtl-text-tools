@@ -1,4 +1,4 @@
-import {Language} from "../index";
+import type {Language} from "../index.js";
 
 interface BaseFixRTLOptions {
     /**
@@ -27,6 +27,15 @@ interface BaseFixRTLOptions {
     addBidiMarkers?: boolean;
 
     /**
+     * Which bidi wrapper `addBidiMarkers` uses:
+     * - `"embed"`: RLM + RLE … PDF (legacy embedding, maximum compatibility)
+     * - `"isolate"`: RLM + RLI … PDI (modern isolate; does not leak direction
+     *   into surrounding text — recommended for new code)
+     * @default "embed"
+     */
+    bidiMarkerStyle?: "embed" | "isolate";
+
+    /**
      * Fix reversed parentheses in RTL text.
      * Inserts invisible LRM (Left-to-Right Mark) or RLM (Right-to-Left Mark)
      * inside brackets to force correct visual rendering.
@@ -44,14 +53,14 @@ interface PersianFixRTLOptions {
     /**
      * Normalize Arabic Yeh/Kaf to Persian Yeh/Kaf.
      * Highly recommended for Farsi/Dari text to ensure proper font rendering.
-     * Only applies when lang === "persian".
+     * Only applies when lang is "persian" or "dari".
      * @default true
      */
     normalizePersianChars?: boolean;
 
     /**
      * Convert Latin decimal dots (.) to the Persian Momayyez (٫) between digits.
-     * Only applies when lang === "persian".
+     * Only applies when lang is "persian" or "dari".
      * @default false
      */
     fixPersianDecimal?: boolean;
@@ -59,7 +68,7 @@ interface PersianFixRTLOptions {
     /**
      * Convert Arabic Teh Marbuta (ة) to Persian Heh (ه).
      * Highly recommended for Farsi text.
-     * Only applies when lang === "persian".
+     * Only applies when lang is "persian" or "dari".
      * @default true
      */
     normalizeTehMarbuta?: boolean;
@@ -67,7 +76,32 @@ interface PersianFixRTLOptions {
     /**
      * Remove Arabic diacritics (Fatha, Kasra, Damma, etc.).
      * WARNING: Do not use for Quranic texts or children's books.
-     * Only applies when lang === "persian".
+     * Only applies when lang is "persian" or "dari".
+     * @default false
+     */
+    removeDiacritics?: boolean;
+
+    /**
+     * Fix Persian half-spaces (ZWNJ): «می روم» → «می‌روم», «کتاب ها» → «کتاب‌ها»,
+     * «بزرگ تر» → «بزرگ‌تر», and remove redundant ZWNJs. See `fixZWNJ`.
+     * Only applies when lang is "persian" or "dari".
+     * @default false
+     */
+    fixZWNJ?: boolean;
+}
+
+interface MinorLanguageFixRTLOptions {
+    /**
+     * Normalize mistyped Arabic letters to the language's own letters.
+     * - Kurdish (Sorani): `ي ى` → `ی`, `ك` → `ک`
+     * - Pashto: `ك` → `ک` (Yeh variants are kept — they are distinct Pashto letters)
+     * - Sindhi: no letter normalization (Sindhi uses `ي` and distinguishes `ک`/`ڪ`)
+     * @default true
+     */
+    normalizeLetters?: boolean;
+
+    /**
+     * Remove Arabic diacritics (Harakat).
      * @default false
      */
     removeDiacritics?: boolean;
@@ -168,9 +202,11 @@ export type FixRTLOptions =
     | (BaseFixRTLOptions & { lang: 'arabic' } & ArabicFixRTLOptions)
     | (BaseFixRTLOptions & { lang?: 'persian' } & PersianFixRTLOptions)
     | (BaseFixRTLOptions & { lang: 'urdu' } & UrduFixRTLOptions)
-    | (BaseFixRTLOptions & { lang: 'hebrew' } & HebrewFixRTLOptions);
+    | (BaseFixRTLOptions & { lang: 'hebrew' } & HebrewFixRTLOptions)
+    | (BaseFixRTLOptions & { lang: 'dari' } & PersianFixRTLOptions)
+    | (BaseFixRTLOptions & { lang: 'pashto' | 'kurdish' | 'sindhi' } & MinorLanguageFixRTLOptions);
 
-export interface InternalFixRTLOptions extends BaseFixRTLOptions, ArabicFixRTLOptions, PersianFixRTLOptions, HebrewFixRTLOptions , UrduFixRTLOptions{
+export interface InternalFixRTLOptions extends BaseFixRTLOptions, ArabicFixRTLOptions, PersianFixRTLOptions, HebrewFixRTLOptions, UrduFixRTLOptions, MinorLanguageFixRTLOptions {
     /**
      * Target language. Controls which digit set is used and which language-specific
      * normalization rules are applied.
@@ -179,6 +215,10 @@ export interface InternalFixRTLOptions extends BaseFixRTLOptions, ArabicFixRTLOp
      * - `"persian"` → Extended Persian digits ۰۱۲۳۴۵۶۷۸۹, Arabic punctuation, Persian normalization (default)
      * - `"urdu"`    → Extended Persian digits ۰۱۲۳۴۵۶۷۸۹, Arabic punctuation, Urdu normalization
      * - `"hebrew"`  → Keeps standard Latin digits (0-9), standard punctuation, Hebrew normalization
+     * - `"dari"`    → Same rules as Persian (Persian digits, Persian Yeh/Kaf)
+     * - `"pashto"`  → Persian digits ۰-۹, Arabic punctuation, `ك` → `ک` (Yeh variants kept)
+     * - `"kurdish"` → (Sorani) Arabic-Indic digits ٠-٩, Arabic punctuation, `ي`→`ی`, `ك`→`ک`
+     * - `"sindhi"`  → Persian digits ۰-۹, Arabic punctuation, no letter normalization
      *
      * @default "persian"
      */
