@@ -144,6 +144,23 @@ describe("formatMoney", () => {
         expect(formatMoney(1250, { currency: "AFN", label: "" })).toBe("۱٬۲۵۰");
     });
 
+    it("formats the Arabic-region currencies with Arabic labels and digits", () => {
+        expect(formatMoney(1250, { currency: "EGP", digits: "arabic" })).toBe("١٬٢٥٠ جنيه مصري");
+        expect(formatMoney(1250.5, { currency: "EGP", digits: "arabic" })).toBe("١٬٢٥٠٫٥ جنيه مصري");
+        expect(formatMoney(1250, { currency: "QAR", digits: "arabic" })).toBe("١٬٢٥٠ ريال قطري");
+        expect(formatMoney(1250, { currency: "KWD", digits: "arabic" })).toBe("١٬٢٥٠ دينار كويتي");
+        expect(formatMoney(1250, { currency: "OMR", digits: "arabic" })).toBe("١٬٢٥٠ ريال عماني");
+        expect(formatMoney(1250, { currency: "JOD", digits: "arabic" })).toBe("١٬٢٥٠ دينار أردني");
+        expect(formatMoney(1250, { currency: "BHD", digits: "arabic" })).toBe("١٬٢٥٠ دينار بحريني");
+    });
+
+    it("keeps 3 fraction digits for KWD/OMR/JOD/BHD (1000 fils/baisa)", () => {
+        expect(formatMoney(1.2346, { currency: "KWD", digits: "latin" })).toBe("1.235 دينار كويتي");
+        expect(formatMoney(1.2, { currency: "OMR", digits: "latin" })).toBe("1.2 ريال عماني");
+        // ...while EGP/QAR round to 2, like AED/SAR
+        expect(formatMoney(1.235, { currency: "EGP", digits: "latin" })).toBe("1.24 جنيه مصري");
+    });
+
     it("throws for non-finite amounts", () => {
         expect(() => formatMoney(NaN)).toThrow(RangeError);
         expect(() => formatMoney(Infinity)).toThrow(RangeError);

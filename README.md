@@ -524,7 +524,7 @@ Removes those characters, or replaces them with visible `<U+202E>` placeholders.
 Integers from −(10²⁷−1) to 10²⁷−1, including 0 and negatives (`منفی` / `سالب`). Use a `bigint` or digit string above `Number.MAX_SAFE_INTEGER`; non-integers throw a `RangeError`. Dari uses «هژده، نزده». Arabic uses the masculine counting form («ثلاثة آلاف», «أحد عشر ألفًا»).
 
 #### `formatMoney(amount: number, options?: FormatMoneyOptions): string`
-`currency`: `AFN | IRR | IRT | USD | EUR | GBP | AED | SAR | IQD | PKR | TRY` (Persian labels such as «افغانی», «ریال», «تومان»), or a custom `label`. `digits`: `'persian'` (default, `٬` and `٫`), `'arabic'` or `'latin'` (`,` and `.`). Also `separator` and `fractionDigits`.
+`currency`: `AFN | IRR | IRT | USD | EUR | GBP | AED | SAR | IQD | EGP | KWD | QAR | OMR | JOD | BHD | PKR | TRY` (Persian/Arabic labels such as «افغانی», «ریال», «تومان», «جنيه مصري»), or a custom `label`. KWD, OMR, JOD and BHD default to 3 fraction digits (1000 fils/baisa per unit). `digits`: `'persian'` (default, `٬` and `٫`), `'arabic'` or `'latin'` (`,` and `.`). Also `separator` and `fractionDigits`.
 
 #### `fixKeyboardLayout(text: string, options?: { from?: 'en' | 'fa'; to?: 'en' | 'fa'; digits?: boolean }): string`
 Fixes text typed with the wrong layout, using the standard Persian layout (ISIRI 9147, «پ» on `M`): `sghl` → `سلام`, and back with `{ from: 'fa' }`.
