@@ -523,7 +523,7 @@ export function createServer(): McpServer {
         "Formats an amount with thousands separators and a Persian currency label, e.g. 1250 AFN → '۱٬۲۵۰ افغانی'.",
       inputSchema: z.object({
         amount: z.number(),
-        currency: z.enum(["AFN", "IRR", "IRT", "USD", "EUR", "GBP", "AED", "SAR", "IQD", "PKR", "TRY"]).optional(),
+        currency: z.enum(["AFN", "IRR", "IRT", "USD", "EUR", "GBP", "AED", "SAR", "IQD", "EGP", "KWD", "QAR", "OMR", "JOD", "BHD", "PKR", "TRY"]).optional(),
         digits: z.enum(["persian", "arabic", "latin"]).optional(),
       }),
       annotations: { readOnlyHint: true },
