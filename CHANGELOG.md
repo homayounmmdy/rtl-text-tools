@@ -2,6 +2,10 @@
 
 All notable changes, releases, and updates to the `rtl-text-tools` project will be documented in this file.
 
+## [Unreleased]
+
+- ✨ `formatMoney` — Arabic-region currencies EGP, KWD, QAR, OMR, JOD and BHD with Arabic labels (e.g. «١٬٢٥٠ جنيه مصري»); KWD/OMR/JOD/BHD default to 3 fraction digits per ISO 4217. Also accepted by the MCP `format_money` tool.
+
 ## [v1.4.0] (Current)
 
 ### 📦 Packaging
