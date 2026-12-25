@@ -185,7 +185,7 @@ export function numberToWords(n: number | bigint | string, options?: NumberToWor
 }
 
 /** Currency codes with built-in Persian labels for {@link formatMoney}. */
-export type MoneyCurrency = "AFN" | "IRR" | "IRT" | "USD" | "EUR" | "GBP" | "AED" | "SAR" | "IQD" | "PKR" | "TRY";
+export type MoneyCurrency = "AFN" | "IRR" | "IRT" | "USD" | "EUR" | "GBP" | "AED" | "SAR" | "IQD" | "EGP" | "KWD" | "QAR" | "OMR" | "JOD" | "BHD" | "PKR" | "TRY";
 
 var CURRENCY_LABELS: Record<MoneyCurrency, string> = {
     AFN: "افغانی",
@@ -197,12 +197,20 @@ var CURRENCY_LABELS: Record<MoneyCurrency, string> = {
     AED: "درهم",
     SAR: "ریال سعودی",
     IQD: "دینار عراقی",
+    EGP: "جنيه مصري",
+    KWD: "دينار كويتي",
+    QAR: "ريال قطري",
+    OMR: "ريال عماني",
+    JOD: "دينار أردني",
+    BHD: "دينار بحريني",
     PKR: "روپیه",
     TRY: "لیر",
 };
 
 var CURRENCY_FRACTION_DIGITS: Record<MoneyCurrency, number> = {
-    AFN: 2, IRR: 0, IRT: 0, USD: 2, EUR: 2, GBP: 2, AED: 2, SAR: 2, IQD: 0, PKR: 2, TRY: 2,
+    AFN: 2, IRR: 0, IRT: 0, USD: 2, EUR: 2, GBP: 2, AED: 2, SAR: 2, IQD: 0,
+    // KWD/OMR/JOD/BHD subdivide into 1000 fils/baisa, so 3 fraction digits (ISO 4217)
+    EGP: 2, KWD: 3, QAR: 2, OMR: 3, JOD: 3, BHD: 3, PKR: 2, TRY: 2,
 };
 
 /** Options for {@link formatMoney}. */
